@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo de Imunologia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --background-color: #ecf0f1;
+            --surface-color: #ffffff;
+            --correct-color: #2ecc71;
+            --incorrect-color: #e74c3c;
+            --text-color: #34495e;
+            --light-gray: #bdc3c7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        #sidebar {
+            width: 280px;
+            background-color: var(--secondary-color);
+            color: var(--surface-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        #sidebar h1 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        #quiz-nav {
+            list-style-type: none;
+        }
+
+        #quiz-nav li {
+            padding: 15px 10px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            font-weight: 600;
+        }
+
+        #quiz-nav li:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        #quiz-nav li.active {
+            background-color: var(--primary-color);
+            color: var(--surface-color);
+        }
+
+        #main-content {
+            flex-grow: 1;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--surface-color);
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            overflow: hidden;
+        }
+        
+        #welcome-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+        
+        #welcome-screen p {
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        #quiz-header {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #quiz-title {
+            font-size: 1.8rem;
+            color: var(--secondary-color);
+        }
+
+        #progress-indicator {
+            font-size: 1rem;
+            font-weight: 600;
+            background-color: var(--background-color);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        #question-container {
+            margin-bottom: 20px;
+        }
+
+        #question {
+            font-size: 1.2rem;
+            font-weight: 600;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        #hint {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        #answer-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            background-color: transparent;
+            border: 2px solid var(--light-gray);
+            color: var(--text-color);
+            padding: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn:hover:not([disabled]) {
+            border-color: var(--primary-color);
+            background-color: #e9f5ff;
+        }
+
+        .btn.correct {
+            background-color: var(--correct-color);
+            border-color: var(--correct-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        .btn.incorrect {
+            background-color: var(--incorrect-color);
+            border-color: var(--incorrect-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+        }
+        
+        .rationale {
+            font-size: 0.9rem;
+            margin-top: 5px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none; /* Hidden by default */
+            line-height: 1.5;
+        }
+        
+        .rationale.correct-rationale {
+            background-color: #e8f9ef;
+            border-left: 4px solid var(--correct-color);
+        }
+
+        .rationale.incorrect-rationale {
+            background-color: #fdeaea;
+            border-left: 4px solid var(--incorrect-color);
+        }
+
+        #controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        #next-btn {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: none;
+        }
+
+        #next-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        #results-screen {
+            text-align: center;
+        }
+
+        #results-screen h2 {
+            font-size: 2.2rem;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+        }
+
+        #score-text {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+
+        #restart-btn {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        #toggle-sidebar {
+            display: none;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            body {
+                flex-direction: column;
+            }
+            #sidebar {
+                width: 100%;
+                height: auto;
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                overflow-x: auto;
+            }
+            #sidebar h1 {
+                border: none;
+                margin: 0;
+            }
+            #quiz-nav {
+                display: flex;
+                gap: 10px;
+            }
+            #quiz-nav li {
+                white-space: nowrap;
+            }
+            #main-content {
+                padding: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+             #sidebar h1 {
+                display: none;
+             }
+        }
+
+    </style>
+</head>
+<body>
+    <nav id="sidebar">
+        <h1>Imuno-Quiz</h1>
+        <ul id="quiz-nav"></ul>
+    </nav>
+    <main id="main-content">
+        <div class="quiz-container" id="quiz-container">
+            <div id="welcome-screen">
+                <h2>Bem-vindo ao seu Quiz de Imunologia!</h2>
+                <p>Este é seu centro de estudos interativo. Selecione um dos temas na barra de navegação à esquerda para começar a testar seus conhecimentos.</p>
+                <p>Cada pergunta oferece feedback detalhado para aprofundar seu aprendizado. Bom estudo!</p>
+            </div>
+            
+            <div id="quiz-content" style="display: none;">
+                <div id="quiz-header">
+                    <h2 id="quiz-title"></h2>
+                    <span id="progress-indicator"></span>
+                </div>
+                <hr style="margin: 15px 0; border: 1px solid var(--background-color);">
+                <div id="question-container">
+                    <p id="question"></p>
+                    <p id="hint"></p>
+                </div>
+                <div id="answer-buttons"></div>
+                <div id="controls">
+                    <button id="next-btn">Próxima Pergunta</button>
+                </div>
+            </div>
+
+            <div id="results-screen" style="display: none;">
+                <h2>Quiz Concluído!</h2>
+                <p id="score-text"></p>
+                <button id="restart-btn">Refazer o Quiz</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+    // --- DATA ---
+    // All the quiz data is stored here.
+    const quizzes = [
+        {
+            title: "Estrutura Bacteriana e Coloração de Gram",
+            questions: [
+                 {
+                    question: "Um pesquisador isola uma bactéria de uma infecção de pele e, ao realizar a coloração de Gram, observa que o tratamento com álcool-cetona não remove o complexo cristal-violeta-lugol. Contudo, essa bactéria se mostra resistente a altas doses de penicilina. Qual das seguintes características é a mais provável para este microrganismo?",
+                    options: [
+                        { text: "É uma bactéria Gram-negativa com uma espessa camada de lipopolissacarídeo (LPS) que impede a ação da penicilina.", correct: false, rationale: "Incorreto. Bactérias Gram-negativas descoram com álcool-cetona devido à sua fina camada de peptidoglicano e membrana externa." },
+                        { text: "Trata-se de uma bactéria Gram-positiva que possui uma bomba de efluxo específica para beta-lactâmicos.", correct: true, rationale: "Correto. A retenção do corante roxo é consistente com uma parede Gram-positiva espessa. A resistência à penicilina pode ser explicada por mecanismos adquiridos, como uma bomba de efluxo, que não altera a estrutura da parede que define a coloração." },
+                        { text: "É uma micobactéria, cuja parede rica em ácidos micólicos retém o cristal-violeta e bloqueia a penicilina.", correct: false, rationale: "Incorreto. Micobactérias são ácido-álcool resistentes e não coram bem pelo método de Gram devido à parede cerosa de ácidos micólicos." },
+                        { text: "É um micoplasma que, por não possuir parede celular, retém o corante violeta no citoplasma e é naturalmente resistente à penicilina.", correct: false, rationale: "Incorreto. Micoplasmas não possuem parede celular e, portanto, não retêm o cristal-violeta após a descoloração." }
+                    ],
+                    hint: "Relacione o resultado da coloração com a estrutura da parede e pense em mecanismos de resistência que não dependem da estrutura básica da parede."
+                },
+                {
+                    question: "A membrana externa de bactérias Gram-negativas é uma estrutura complexa com funções essenciais na patogenicidade. Qual componente dessa membrana é o principal responsável pela ativação massiva de macrófagos e pode levar ao choque séptico?",
+                    options: [
+                        { text: "Ácido teicoico e lipoteicoico.", correct: false, rationale: "Incorreto. Estas moléculas são características da parede de bactérias Gram-positivas." },
+                        { text: "Porinas.", correct: false, rationale: "Incorreto. As porinas são canais que permitem a passagem de pequenas moléculas, mas não são o principal ativador de macrófagos." },
+                        { text: "Lipopolissacarídeo (LPS).", correct: true, rationale: "Correto. O LPS, também conhecido como endotoxina, é um potente PAMP da membrana externa de Gram-negativas e o principal indutor da resposta inflamatória mediada por macrófagos." },
+                        { text: "Peptidoglicano.", correct: false, rationale: "Incorreto. O peptidoglicano está presente em uma camada fina e abaixo da membrana externa. Embora seja um PAMP, o LPS é o ativador mais potente associado à membrana externa." }
+                    ],
+                    hint: "Pense na molécula também conhecida como 'endotoxina'."
+                },
+                 {
+                    question: "Durante o processo de coloração de Gram, qual é a função crítica do lugol (solução de iodo e iodeto de potássio)?",
+                    options: [
+                        { text: "Corar as bactérias Gram-negativas de roxo.", correct: false, rationale: "Incorreto. O lugol não cora as células diretamente; ele interage com o corante primário." },
+                        { text: "Descolorir seletivamente as bactérias Gram-positivas.", correct: false, rationale: "Incorreto. O agente descolorante é a mistura de álcool-cetona, não o lugol." },
+                        { text: "Fixar as bactérias na lâmina de vidro.", correct: false, rationale: "Incorreto. A fixação é tipicamente feita pela aplicação de calor antes da coloração." },
+                        { text: "Formar um complexo insolúvel com o cristal-violeta.", correct: true, rationale: "Correto. O lugol atua como um mordente, ligando-se ao cristal-violeta e formando um grande complexo que fica aprisionado na espessa camada de peptidoglicano das bactérias Gram-positivas." }
+                    ],
+                    hint: "Considere o papel desta substância como um 'mordente'."
+                }
+            ]
+        },
+        {
+            title: "Imunidade Inata e Sistema Complemento",
+            questions: [
+                {
+                    question: "A ativação da via alternativa do sistema complemento é um mecanismo de vigilância crucial da imunidade inata. Qual evento inicia espontaneamente esta via, mesmo na ausência de patógenos?",
+                    options: [
+                        { text: "A ligação da Lectina Ligadora de Manose (MBL) a carboidratos na superfície celular.", correct: false, rationale: "Incorreto. A MBL é o iniciador da via da lectina." },
+                        { text: "A ligação do componente C1q a um anticorpo IgM ou IgG ligado a um antígeno.", correct: false, rationale: "Incorreto. A ligação de C1q a anticorpos é o gatilho da via clássica." },
+                        { text: "A hidrólise espontânea e em baixa taxa do componente C3, gerando C3(H₂O).", correct: true, rationale: "Correto. Este processo, conhecido como 'tick-over', ocorre continuamente no plasma, permitindo uma vigilância constante." },
+                        { text: "A liberação de DAMPs (Padrões Moleculares Associados ao Dano) por células necróticas.", correct: false, rationale: "Incorreto. Os DAMPs podem iniciar uma resposta inflamatória, mas não são o gatilho direto e específico para o início da via alternativa." }
+                    ],
+                    hint: "Pense em um mecanismo de vigilância constante que só é amplificado na presença de uma superfície 'não-própria'."
+                },
+                {
+                    question: "Um paciente apresenta Angioedema Hereditário (AEH) tipo I. A deficiência de qual proteína reguladora é a causa desta condição?",
+                    options: [
+                        { text: "Fator H", correct: false, rationale: "Incorreto. A deficiência de Fator H leva a outras condições, como a síndrome hemolítico-urêmica atípica." },
+                        { text: "DAF (CD55)", correct: false, rationale: "Incorreto. A deficiência de DAF e CD59 causa a Hemoglobinúria Paroxística Noturna (HPN)." },
+                        { text: "Inibidor de C1 (C1-INH)", correct: true, rationale: "Correto. O C1-INH é o principal regulador da via clássica. Sua deficiência leva à ativação descontrolada desta via e do sistema de calicreína-cinina, resultando na superprodução de bradicinina, o mediador do edema no AEH." },
+                        { text: "Properdina", correct: false, rationale: "Incorreto. A properdina estabiliza a C3 convertase da via alternativa, portanto, sua deficiência causa imunodeficiência." }
+                    ],
+                    hint: "A chave para esta doença está na regulação do início da via clássica do complemento."
+                },
+                 {
+                    question: "As células Natural Killer (NK) são linfócitos da imunidade inata. Como uma célula NK 'decide' se deve ou não matar uma célula-alvo?",
+                    options: [
+                        { text: "Exclusivamente pelo reconhecimento de PAMPs na superfície da célula-alvo.", correct: false, rationale: "Incorreto. O reconhecimento de PAMPs é uma função primária de fagócitos como macrófagos." },
+                        { text: "Através de um balanço entre sinais de receptores ativadores e inibidores, onde a ausência de MHC de classe I é um forte sinal para matar.", correct: true, rationale: "Correto. Este é o mecanismo de 'missing-self'. A ausência de MHC-I em células infectadas ou tumorais remove o sinal inibitório, ativando a citotoxicidade da NK." },
+                        { text: "Apenas após serem ativadas por linfócitos T auxiliares.", correct: false, rationale: "Incorreto. As células NK pertencem à imunidade inata e podem agir sem a ativação prévia pela imunidade adaptativa." },
+                        { text: "Pela detecção do Complexo de Ataque à Membrana (MAC) na célula-alvo.", correct: false, rationale: "Incorreto. O MAC é um produto final do complemento; as NKs têm seus próprios mecanismos de morte." }
+                    ],
+                    hint: "Pense no conceito de 'missing-self' (eu ausente)."
+                }
+            ]
+        },
+        {
+            title: "Imunidade Adaptativa Humoral",
+            questions: [
+                 {
+                    question: "Durante uma resposta imune secundária, observa-se uma produção de anticorpos de maior afinidade. Qual fenômeno é o principal responsável por isso?",
+                    options: [
+                        { text: "Troca de classe (switching de isótipo).", correct: false, rationale: "Incorreto. A troca de classe altera a função efetora (Fc), mas não a afinidade de ligação (Fab)." },
+                        { text: "Maturação de afinidade nos centros germinativos.", correct: true, rationale: "Correto. Nos centros germinativos, a hipermutação somática e a seleção clonal de linfócitos B resultam em anticorpos com afinidade progressivamente maior." },
+                        { text: "Ativação de linfócitos B T-independente.", correct: false, rationale: "Incorreto. Respostas T-independentes são caracterizadas pela produção de anticorpos de baixa afinidade." },
+                        { text: "Aumento da produção de IgM pentamérico.", correct: false, rationale: "Incorreto. A IgM tem alta avidez, mas baixa afinidade. A resposta secundária é dominada por IgG de alta afinidade." }
+                    ],
+                    hint: "Pense em um processo de 'seleção natural' que ocorre nos linfonodos."
+                },
+                {
+                    question: "Qual imunoglobulina é crucial para a defesa em superfícies mucosas e é encontrada em forma dimérica nas secreções?",
+                    options: [
+                        { text: "IgM", correct: false, rationale: "Incorreto. IgM é pentamérica e atua principalmente no sangue." },
+                        { text: "IgG", correct: false, rationale: "Incorreto. IgG é monomérica e a principal do plasma, importante na imunidade sistêmica e neonatal." },
+                        { text: "IgE", correct: false, rationale: "Incorreto. IgE está associada a alergias e defesa contra helmintos." },
+                        { text: "IgA", correct: true, rationale: "Correto. A IgA secretora (sIgA) é um dímero que neutraliza patógenos nas mucosas, como no trato intestinal e respiratório." }
+                    ],
+                    hint: "Pense no anticorpo presente no leite materno."
+                }
+            ]
+        },
+        {
+            title: "Imunidade Adaptativa Celular",
+            questions: [
+                {
+                    question: "Qual a principal diferença funcional entre as moléculas de MHC de classe I e MHC de classe II?",
+                    options: [
+                        { text: "MHC-I apresenta antígenos exógenos para CD4+; MHC-II apresenta endógenos para CD8+.", correct: false, rationale: "Incorreto. A lógica está invertida." },
+                        { text: "MHC-I é expresso apenas em APCs; MHC-II em todas as células nucleadas.", correct: false, rationale: "Incorreto. A distribuição celular também está invertida." },
+                        { text: "MHC-I apresenta peptídeos citosólicos (endógenos) para CD8+; MHC-II apresenta peptídeos extracelulares (exógenos) para CD4+.", correct: true, rationale: "Correto. Essa divisão de trabalho é fundamental: MHC-I vigia o interior da célula para ameaças como vírus, enquanto MHC-II vigia o ambiente extracelular." },
+                        { text: "MHC-I apresenta lipídeos; MHC-II apresenta peptídeos.", correct: false, rationale: "Incorreto. Ambos são especializados em apresentar peptídeos." }
+                    ],
+                    hint: "Pense em qual tipo de ameaça (intracelular vs. extracelular) cada via de apresentação combate."
+                }
+            ]
+        },
+        {
+            title: "Tolerância e Autoimunidade",
+            questions: [
+                {
+                    question: "A proteína AIRE (Regulador Autoimune) desempenha um papel crucial na prevenção da autoimunidade. Qual é o seu mecanismo de ação?",
+                    options: [
+                        { text: "Atua como um receptor inibitório na periferia.", correct: false, rationale: "Incorreto. AIRE é um fator de transcrição que atua no timo." },
+                        { text: "Induz a expressão de antígenos tecido-específicos nas células epiteliais do timo.", correct: true, rationale: "Correto. AIRE permite que o timo 'mostre' aos linfócitos T em desenvolvimento uma amostra de proteínas de todo o corpo, possibilitando a eliminação de clones autorreativos." },
+                        { text: "É uma citocina anti-inflamatória secretada por Tregs.", correct: false, rationale: "Incorreto. AIRE não é uma citocina." },
+                        { text: "Promove a edição do receptor de células B.", correct: false, rationale: "Incorreto. AIRE está relacionado à tolerância de células T." }
+                    ],
+                    hint: "Pense em como o timo consegue 'ensinar' os linfócitos sobre proteínas de órgãos distantes."
+                }
+            ]
+        },
+        {
+            title: "Hipersensibilidade e Transplantes",
+            questions: [
+                 {
+                    question: "Um paciente desenvolve dermatite de contato 24-48 horas após usar um relógio com fivela de níquel. Qual é o mecanismo imunológico responsável?",
+                    options: [
+                        { text: "Anticorpos IgG contra o níquel ativam o complemento.", correct: false, rationale: "Incorreto. Não é uma reação mediada por anticorpos." },
+                        { text: "Linfócitos T sensibilizados reconhecem o níquel (hapteno) complexado a proteínas da pele.", correct: true, rationale: "Correto. Esta é a definição da hipersensibilidade do tipo IV (tardia), mediada por células T, cujo tempo de reação é de 24-72 horas." },
+                        { text: "Imunocomplexos de níquel-IgM se depositam nos vasos.", correct: false, rationale: "Incorreto. Este é o mecanismo da hipersensibilidade tipo III." },
+                        { text: "Mastócitos sensibilizados com IgE anti-níquel degranulam.", correct: false, rationale: "Incorreto. Este seria o mecanismo da hipersensibilidade tipo I, que é imediata." }
+                    ],
+                    hint: "A demora de 24-48 horas é a marca registrada de qual tipo de resposta imune?"
+                }
+            ]
+        },
+        {
+            title: "Imunologia Tumoral",
+            questions: [
+                {
+                    question: "Uma estratégia comum de escape tumoral é a perda da expressão de MHC de classe I. Qual é a consequência direta disso?",
+                    options: [
+                        { text: "A célula tumoral se torna invisível para CTLs (CD8+), mas vulnerável ao ataque de células NK.", correct: true, rationale: "Correto. Sem MHC-I, os CTLs não podem reconhecer o tumor. No entanto, a ausência de MHC-I ('missing-self') ativa as células NK, que representam uma linha de defesa alternativa." },
+                        { text: "A célula tumoral não pode mais ser fagocitada por macrófagos.", correct: false, rationale: "Incorreto. A fagocitose não depende estritamente da expressão de MHC-I." },
+                        { text: "A célula tumoral não apresenta antígenos para linfócitos T auxiliares (CD4+).", correct: false, rationale: "Incorreto. A apresentação para CD4+ é via MHC-II." },
+                        { text: "A célula tumoral se torna resistente ao sistema complemento.", correct: false, rationale: "Incorreto. A resistência ao complemento depende de outros fatores." }
+                    ],
+                    hint: "Pense no dilema do tumor: ao se esconder de um soldado (CTL), ele se revela para outro (NK)."
+                }
+            ]
+        }
+    ];
+
+    // --- DOM Elements ---
+    const quizNav = document.getElementById('quiz-nav');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const quizContent = document.getElementById('quiz-content');
+    const resultsScreen = document.getElementById('results-screen');
+    
+    const quizTitleEl = document.getElementById('quiz-title');
+    const progressIndicatorEl = document.getElementById('progress-indicator');
+    const questionEl = document.getElementById('question');
+    const hintEl = document.getElementById('hint');
+    const answerButtonsEl = document.getElementById('answer-buttons');
+    const nextBtn = document.getElementById('next-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const scoreTextEl = document.getElementById('score-text');
+
+    // --- State Variables ---
+    let currentQuizIndex = -1;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let navItems = [];
+
+    // --- Functions ---
+    function init() {
+        quizzes.forEach((quiz, index) => {
+            const li = document.createElement('li');
+            li.textContent = quiz.title;
+            li.addEventListener('click', () => loadQuiz(index));
+            quizNav.appendChild(li);
+            navItems.push(li);
+        });
+        
+        restartBtn.addEventListener('click', () => {
+             if (currentQuizIndex !== -1) {
+                loadQuiz(currentQuizIndex);
+             }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizzes[currentQuizIndex].questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        });
+    }
+
+    function loadQuiz(index) {
+        if(index === currentQuizIndex) {
+            // Reset if clicking the same quiz again
+        }
+        
+        currentQuizIndex = index;
+        currentQuestionIndex = 0;
+        score = 0;
+
+        navItems.forEach((item, i) => {
+            item.classList.toggle('active', i === index);
+        });
+
+        welcomeScreen.style.display = 'none';
+        resultsScreen.style.display = 'none';
+        quizContent.style.display = 'block';
+
+        quizTitleEl.textContent = quizzes[index].title;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        resetState();
+        const quiz = quizzes[currentQuizIndex];
+        const question = quiz.questions[currentQuestionIndex];
+
+        progressIndicatorEl.textContent = `Questão ${currentQuestionIndex + 1} de ${quiz.questions.length}`;
+        questionEl.textContent = question.question;
+        hintEl.textContent = `Dica: ${question.hint}`;
+
+        question.options.forEach(option => {
+            const button = document.createElement('button');
+            button.classList.add('btn');
+            
+            const answerText = document.createElement('span');
+            answerText.textContent = option.text;
+            
+            const rationale = document.createElement('div');
+            rationale.classList.add('rationale');
+            rationale.textContent = option.rationale;
+            
+            if (option.correct) {
+                button.dataset.correct = true;
+                rationale.classList.add('correct-rationale');
+            } else {
+                 rationale.classList.add('incorrect-rationale');
+            }
+
+            button.appendChild(answerText);
+            button.appendChild(rationale);
+            
+            button.addEventListener('click', handleAnswerClick);
+            answerButtonsEl.appendChild(button);
+        });
+    }
+    
+    function handleAnswerClick(e) {
+        const selectedBtn = e.currentTarget;
+        const isCorrect = selectedBtn.dataset.correct === 'true';
+
+        if (isCorrect) {
+            score++;
+        }
+        
+        Array.from(answerButtonsEl.children).forEach(button => {
+            setStatusClass(button, button.dataset.correct === 'true');
+            button.disabled = true;
+            // Show rationale
+            button.querySelector('.rationale').style.display = 'block';
+        });
+
+        nextBtn.style.display = 'block';
+    }
+
+    function setStatusClass(element, correct) {
+        clearStatusClass(element);
+        if (correct) {
+            element.classList.add('correct');
+        } else {
+            element.classList.add('incorrect');
+        }
+    }
+
+    function clearStatusClass(element) {
+        element.classList.remove('correct');
+        element.classList.remove('incorrect');
+    }
+
+    function resetState() {
+        nextBtn.style.display = 'none';
+        while (answerButtonsEl.firstChild) {
+            answerButtonsEl.removeChild(answerButtonsEl.firstChild);
+        }
+    }
+    
+    function showResults() {
+        quizContent.style.display = 'none';
+        resultsScreen.style.display = 'block';
+        const quiz = quizzes[currentQuizIndex];
+        const totalQuestions = quiz.questions.length;
+        const percentage = Math.round((score / totalQuestions) * 100);
+        scoreTextEl.innerHTML = `Você acertou <strong>${score}</strong> de <strong>${totalQuestions}</strong> questões! (${percentage}%)`;
+    }
+
+    // --- Start the App ---
+    init();
+    </script>
+</body>
+</html>
